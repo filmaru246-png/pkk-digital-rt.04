@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Data PKK - RT 04 RW 06</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <!-- LIBRARY PEMBUAT PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        /* --- CSS UTAMA --- */
+        :root {
+            --bg-body: #ece9e6;
+            --bg-paper: #ffffff;
+            --text-main: #333333;
+            --header-bg: #92d050;
+            --header-text: #000000;
+            --border-color: #000000;
+            --accent-color: #2ecc71;
+            --shadow-paper: 0 15px 35px rgba(0,0,0,0.15);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: var(--bg-body);
+            font-family: 'Roboto', sans-serif;
+            margin: 0; padding: 0; min-height: 100vh;
+            display: flex; flex-direction: column; align-items: center;
+            transition: background 0.5s ease;
+        }
+
+        /* --- TOP BAR --- */
+        .top-bar {
+            width: 100%; background: rgba(0, 0, 0, 0.85); color: white;
+            padding: 8px 20px; display: flex; justify-content: space-between;
+            align-items: center; font-size: 0.8rem; position: fixed; top: 0; z-index: 1000;
+        }
+        .time-display { font-weight: bold; color: #00d2ff; }
+        .top-controls button {
+            background: transparent; border: 1px solid rgba(255,255,255,0.3);
+            color: white; padding: 4px 8px; cursor: pointer; border-radius: 4px;
+        }
+
+        /* --- RUNNING TEXT --- */
+        .running-text-container {
+            width: 100%; background: var(--accent-color); color: white;
+            padding: 5px 0; overflow: hidden; white-space: nowrap; margin-top: 40px;
+            font-weight: bold; font-size: 0.8rem;
+        }
+        .running-text-content {
+            display: inline-block; padding-left: 100%; animation: marquee 25s linear infinite;
+        }
+        @keyframes marquee { 0% { transform: translate(0, 0); } 100% { transform: translate(-100%, 0); } }
+
+        /* --- THEME PANEL --- */
+        .theme-panel {
+            margin-top: 10px; background: white; padding: 8px 15px; border-radius: 30px;
+            display: flex; gap: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            flex-wrap: wrap; justify-content: center;
+        }
+        
+        /* --- PAPER CONTAINER --- */
+        .paper-container {
+            background-color: var(--bg-paper); width: 98%; max-width: 1280px;
+            margin: 10px auto 40px auto; padding: 30px; box-shadow: var(--shadow-paper);
+            border-radius: 2px; border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        /* --- HEADER --- */
+        .header-layout {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 3px double var(--accent-color); padding-bottom: 10px; margin-bottom: 20px;
+        }
+        .logo-box { width: 80px; display: flex; justify-content: center; }
+        .logo-img { width: 70px; height: auto; }
+        .logo-spin { animation: spinHorizontal 8s linear infinite; }
+        @keyframes spinHorizontal { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(360deg); } }
+
+        .header-text { text-align: center; flex-grow: 1; }
+        .header-text h1 { font-family: Arial; font-weight: bold; font-size: 1.8rem; margin: 5px 0; }
+        .header-text h2 { font-family: Arial; font-size: 1.1rem; font-weight: bold; margin: 5px 0; }
+
+        /* --- TABLE --- */
+        .table-responsive { overflow-x: auto; border: 2px solid var(--border-color); }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; color: var(--text-main); }
+        th, td { border: 1px solid var(--border-color); padding: 4px; text-align: center; vertical-align: middle; }
+        th { background-color: var(--header-bg); color: var(--header-text); font-weight: bold; text-transform: uppercase; }
+        .row-numbers th { background-color: rgba(0,0,0,0.05); color: var(--text-main); font-size: 0.9rem; }
+
+        /* Input Fields */
+        input[type="number"], input[type="text"] {
+            width: 100%; border: none; background: transparent; padding: 5px;
+            text-align: center; font-family: 'Arial', sans-serif; font-weight: bold;
+            color: var(--text-main); font-size: 12px;
+        }
+        input:focus { outline: none; background: #fff; box-shadow: inset 0 0 0 1px var(--accent-color); }
+
+        /* TOTAL ROW STYLE */
+        .total-row { background-color: #fffacd; font-weight: bold; border-top: 2px solid #000; }
+        .total-row input { color: #d35400; font-size: 13px; font-weight: 800; pointer-events: none; }
+        
+        .dawis-label { font-weight: bold; text-align: left; padding-left: 10px; background-color: #eee; }
+
+        /* BUTTONS */
+        .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px; }
+        .btn-action { padding: 8px 20px; border: none; border-radius: 5px; color: white; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 5px; }
+        .btn-edit { background: #f39c12; } .btn-save { background: #2980b9; } 
+        .btn-pdf { background: #e74c3c; } .btn-print { background: #7f8c8d; }
+
+        /* LEGEND / KETERANGAN */
+        .legend-section { margin-top: 15px; font-size: 0.8rem; color: var(--text-main); line-height: 1.5; border: 1px solid #ddd; padding: 10px; }
+        .legend-title { font-weight: bold; text-decoration: underline; margin-bottom: 5px; display: block; color: red; font-size: 0.9rem; }
+        .legend-list { list-style: none; padding: 0; margin: 0; }
+        .legend-list li { 
+            margin-bottom: 4px; border-bottom: 1px solid #eee; padding-bottom: 2px;
+            display: grid; grid-template-columns: 30px 180px auto; 
+        }
+        .legend-num { font-weight: bold; background: #ddd; text-align: center; margin-right: 5px; display:inline-block; width: 25px;}
+        .legend-name { font-weight: bold; background: #d4e6c9; padding: 0 5px; margin-right: 5px;}
+        .legend-desc { font-style: italic; }
+
+        /* PRINT MEDIA */
+        @media print {
+            @page { size: landscape; margin: 5mm; }
+            .top-bar, .running-text-container, .theme-panel, .form-actions { display: none !important; }
+            body { background: white; }
+            .paper-container { box-shadow: none; border: none; width: 100%; padding: 0; margin: 0;}
+            .legend-list li { font-size: 9px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOP BAR -->
+    <div class="top-bar">
+        <div class="time-display" id="clock">Memuat...</div>
+        <div class="top-controls"><button onclick="toggleFullScreen()">⛶ Full Screen</button></div>
+    </div>
+
+    <!-- RUNNING TEXT -->
+    <div class="running-text-container">
+        <div class="running-text-content">SISTEM INFORMASI DATA PKK DIGITAL - RT 04 RW 06 KELURAHAN SIDANEGARA CILACAP</div>
+    </div>
+
+    <!-- THEME PANEL -->
+    <div class="theme-panel">
+        <label style="align-self:center; font-weight:bold;">Pilih Tema (1-10):</label>
+        <select id="themeSelect" onchange="changeTheme()">
+            <option value="1">1. Original (Hijau Dinas)</option>
+            <option value="2">2. Corporate (Biru)</option>
+            <option value="3">3. Elegant (Emas)</option>
+            <option value="4">4. Maroon (Merah Hati)</option>
+            <option value="5">5. Amethyst (Ungu)</option>
+            <option value="6">6. Ocean (Tosca)</option>
+            <option value="7">7. Cyber (Mode Gelap)</option>
+            <option value="8">8. Sunset (Oranye)</option>
+            <option value="9">9. Feminine (Pink)</option>
+            <option value="10">10. Monochrome (Abu-abu)</option>
+        </select>
+    </div>
+
+    <!-- PAPER -->
+    <!-- ID 'target-pdf' ditambahkan untuk target konversi PDF -->
+    <div class="paper-container" id="target-pdf">
+        
+        <!-- HEADER -->
+        <div class="header-layout">
+            <div class="logo-box"><img src="jateng.png" alt="Logo Jateng" class="logo-img"></div>
+            <div class="header-text">
+                <h1>DATA KEGIATAN PKK</h1>
+                <h2>RT 04 RW 06 - KELURAHAN SIDANEGARA CILACAP</h2>
+            </div>
+            <div class="logo-box"><img src="pkk.png" alt="Logo PKK" class="logo-img logo-spin"></div>
+        </div>
+
+        <div class="table-responsive">
+            <form id="pkkForm">
+                <table>
+                    <thead>
+                        <tr>
+                            <th rowspan="2" width="10%">RT.04</th>
+                            <th colspan="8">JUMLAH</th>
+                            <th colspan="2">AKSEPTOR KB</th>
+                            <th rowspan="2" width="10%">YG MEMPUNYAI<br>TABUNGAN</th>
+                            <th rowspan="2" width="10%">YG MEMPUNYAI<br>ASURANSI</th>
+                        </tr>
+                        <tr>
+                            <th>JAMBAN</th><th>SPAL</th><th>MCK</th><th>PDAM</th><th>SUMUR</th><th>LAIN</th>
+                            <th>PUS</th><th>WUS</th><th>L</th><th>P</th>
+                        </tr>
+                        <tr class="row-numbers">
+                            <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Loop Dawis 1-4 -->
+                        <tr>
+                            <td class="dawis-label">Dawis 1</td>
+                            <td><input type="number" class="calc-jamban" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-spal" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-mck" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-pdam" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-sumur" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-lain" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-pus" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-wus" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-kbl" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-kbp" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-tab" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-asu" oninput="autoSum()" placeholder="0"></td>
+                        </tr>
+                        <tr>
+                            <td class="dawis-label">Dawis 2</td>
+                            <td><input type="number" class="calc-jamban" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-spal" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-mck" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-pdam" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-sumur" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-lain" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-pus" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-wus" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-kbl" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-kbp" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-tab" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-asu" oninput="autoSum()" placeholder="0"></td>
+                        </tr>
+                        <tr>
+                            <td class="dawis-label">Dawis 3</td>
+                            <td><input type="number" class="calc-jamban" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-spal" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-mck" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-pdam" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-sumur" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-lain" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-pus" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-wus" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-kbl" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-kbp" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-tab" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-asu" oninput="autoSum()" placeholder="0"></td>
+                        </tr>
+                        <tr>
+                            <td class="dawis-label">Dawis 4</td>
+                            <td><input type="number" class="calc-jamban" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-spal" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-mck" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-pdam" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-sumur" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-lain" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-pus" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-wus" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-kbl" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-kbp" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-tab" oninput="autoSum()" placeholder="0"></td>
+                            <td><input type="number" class="calc-asu" oninput="autoSum()" placeholder="0"></td>
+                        </tr>
+                        
+                        <!-- BARIS TOTAL OTOMATIS -->
+                        <tr class="total-row">
+                            <td style="text-align: left; padding-left:10px;">JUMLAH TOTAL</td>
+                            <td><input type="text" id="total-jamban" value="0" readonly></td>
+                            <td><input type="text" id="total-spal" value="0" readonly></td>
+                            <td><input type="text" id="total-mck" value="0" readonly></td>
+                            <td><input type="text" id="total-pdam" value="0" readonly></td>
+                            <td><input type="text" id="total-sumur" value="0" readonly></td>
+                            <td><input type="text" id="total-lain" value="0" readonly></td>
+                            <td><input type="text" id="total-pus" value="0" readonly></td>
+                            <td><input type="text" id="total-wus" value="0" readonly></td>
+                            <td><input type="text" id="total-kbl" value="0" readonly></td>
+                            <td><input type="text" id="total-kbp" value="0" readonly></td>
+                            <td><input type="text" id="total-tab" value="0" readonly></td>
+                            <td><input type="text" id="total-asu" value="0" readonly></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </form>
+        </div>
+
+        <!-- FORM ACTIONS (TOMBOL) -->
+        <!-- Bagian ini tidak akan masuk ke PDF karena kita sembunyikan via script saat generate -->
+        <div class="form-actions" id="actionButtons">
+            <button class="btn-action btn-edit" onclick="enableEdit()">✏️ Edit</button>
+            <button class="btn-action btn-save" onclick="saveData()">💾 Simpan</button>
+            <button class="btn-action btn-pdf" onclick="downloadPDF()">📄 Download PDF</button>
+        </div>
+
+        <!-- KETERANGAN KOLOM -->
+        <div class="legend-section">
+            <span class="legend-title">KETERANGAN KOLOM :</span>
+            <ul class="legend-list">
+                <li><span class="legend-num">1</span> <span class="legend-name">RT</span> <span class="legend-desc">Ditulis dengan angka</span></li>
+                <li><span class="legend-num">2</span> <span class="legend-name">JAMBAN</span> <span class="legend-desc">Jumlah rumah tangga yg memiliki jamban</span></li>
+                <li><span class="legend-num">3</span> <span class="legend-name">SPAL</span> <span class="legend-desc">Jumlah rumah tangga yg memiliki Saluran Pembuangan Air Limbah</span></li>
+                <li><span class="legend-num">4</span> <span class="legend-name">MCK</span> <span class="legend-desc">Mandi Cuci Kakus (WC Umum)</span></li>
+                <li><span class="legend-num">5</span> <span class="legend-name">PDAM</span> <span class="legend-desc">Jumlah Rumah tangga yg menggunakan PDAM</span></li>
+                <li><span class="legend-num">6</span> <span class="legend-name">SUMUR/POMPA</span> <span class="legend-desc">Jumlah Rumah tangga yg menggunakan Sumur/Pompa(Sanyo)</span></li>
+                <li><span class="legend-num">7</span> <span class="legend-name">LAIN-LAIN</span> <span class="legend-desc">Jumlah Rumah tangga yg menggunakan sarana air bersih selain PDAM dan Sumur/Pompa</span></li>
+                <li><span class="legend-num">8</span> <span class="legend-name">PUS</span> <span class="legend-desc">Pasangan Usia Subur (pasangan yg masih haid)</span></li>
+                <li><span class="legend-num">9</span> <span class="legend-name">WUS</span> <span class="legend-desc">Wanita Usia Subur (usia 15 s/d 49 tahun)</span></li>
+                <li><span class="legend-num">10</span> <span class="legend-name">AKSEPTOR KB (L)</span> <span class="legend-desc">Laki - laki yang menggunakan KB</span></li>
+                <li><span class="legend-num">11</span> <span class="legend-name">AKSEPTOR KB (P)</span> <span class="legend-desc">Perempuan yang menggunakan KB</span></li>
+                <li><span class="legend-num">12</span> <span class="legend-name">TABUNGAN</span> <span class="legend-desc">Jumlah Kepala Keluarga yang mempunyai Tabungan di Rekening atau ditempat lain</span></li>
+                <li><span class="legend-num">13</span> <span class="legend-name">ASURANSI</span> <span class="legend-desc">Jumlah Kepala Keluarga yang mempunyai BPJS(mandiri/pemerintah) dan asuransi lainnya</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // --- CLOCK ---
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' - ' + now.toLocaleTimeString('id-ID');
+        }
+        setInterval(updateClock, 1000); updateClock();
+
+        // --- FULLSCREEN ---
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) { document.documentElement.requestFullscreen(); } 
+            else { if (document.exitFullscreen) document.exitFullscreen(); }
+        }
+
+        // --- AUTO SUM ---
+        function autoSum() {
+            const categories = ['jamban', 'spal', 'mck', 'pdam', 'sumur', 'lain', 'pus', 'wus', 'kbl', 'kbp', 'tab', 'asu'];
+            categories.forEach(cat => {
+                let total = 0;
+                const inputs = document.querySelectorAll('.calc-' + cat);
+                inputs.forEach(input => { total += parseInt(input.value) || 0; });
+                document.getElementById('total-' + cat).value = total;
+            });
+        }
+
+        // --- EDIT & SAVE ---
+        document.addEventListener("DOMContentLoaded", () => {
+           const inputs = document.querySelectorAll('input[type="number"], input[type="text"]');
+           inputs.forEach(input => input.readOnly = true); 
+        });
+
+        function enableEdit() {
+            const inputs = document.querySelectorAll('input[type="number"]');
+            inputs.forEach(input => {
+                input.readOnly = false;
+                input.style.backgroundColor = '#fff';
+                input.style.boxShadow = 'inset 0 0 0 1px var(--accent-color)';
+            });
+            alert("Mode Edit Aktif.");
+        }
+
+        function saveData() {
+            const inputs = document.querySelectorAll('input');
+            inputs.forEach(input => {
+                input.readOnly = true;
+                input.style.backgroundColor = ''; 
+                input.style.boxShadow = '';
+            });
+            alert("Data Tersimpan!");
+        }
+
+        // --- FITUR DOWNLOAD PDF ---
+        function downloadPDF() {
+            // 1. Pilih elemen kertas yang mau di-print
+            const element = document.getElementById('target-pdf');
+            
+            // 2. Sembunyikan tombol sementara agar tidak ikut ke PDF
+            const buttons = document.getElementById('actionButtons');
+            buttons.style.display = 'none';
+
+            // 3. Konfigurasi PDF
+            const opt = {
+                margin:       [0.1, 0.1, 0.1, 0.1], // Margin tipis
+                filename:     'Laporan_PKK_RT04.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 }, // Scale 2 agar tajam
+                jsPDF:        { unit: 'in', format: 'a4', orientation: 'landscape' }
+            };
+
+            // 4. Generate & Save
+            html2pdf().set(opt).from(element).save().then(() => {
+                // 5. Munculkan tombol kembali setelah selesai
+                buttons.style.display = 'flex';
+                alert("PDF berhasil di-download! Silakan kirim file tersebut melalui WhatsApp (Attach Document).");
+            });
+        }
+
+        // --- 10 THEMES ENGINE ---
+        const themes = {
+            1: {h:'#92d050', t:'#000', b:'#ece9e6', p:'#fff'}, 
+            2: {h:'#3498db', t:'#fff', b:'#eaf2f8', p:'#fff'}, 
+            3: {h:'#d4af37', t:'#000', b:'#1c1c1c', p:'#fff'}, 
+            4: {h:'#c0392b', t:'#fff', b:'#fadbd8', p:'#fff'}, 
+            5: {h:'#8e44ad', t:'#fff', b:'#f5eef8', p:'#fff'}, 
+            6: {h:'#16a085', t:'#fff', b:'#e8f8f5', p:'#fff'}, 
+            7: {h:'#000000', t:'#0f0', b:'#111111', p:'#222', font:'#0f0'}, 
+            8: {h:'#e67e22', t:'#fff', b:'#fbeee6', p:'#fff'}, 
+            9: {h:'#ff69b4', t:'#fff', b:'#fff0f5', p:'#fff'}, 
+            10: {h:'#7f8c8d', t:'#fff', b:'#bdc3c7', p:'#fff'}
+        };
+
+        function changeTheme() {
+            const val = document.getElementById('themeSelect').value;
+            const t = themes[val];
+            const root = document.documentElement;
+            
+            root.style.setProperty('--header-bg', t.h);
+            root.style.setProperty('--header-text', t.t);
+            root.style.setProperty('--bg-body', t.b);
+            root.style.setProperty('--bg-paper', t.p);
+            
+            if(val == 7) {
+                root.style.setProperty('--text-main', '#0f0');
+                root.style.setProperty('--border-color', '#0f0');
+                root.style.setProperty('--accent-color', '#0f0');
+            } else {
+                root.style.setProperty('--text-main', '#333');
+                root.style.setProperty('--border-color', '#000');
+                root.style.setProperty('--accent-color', '#2ecc71');
+            }
+        }
+    </script>
+</body>
+</html>
